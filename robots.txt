@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://37n2y81684niivg8xio.traesite.cn/sitemap.xml
