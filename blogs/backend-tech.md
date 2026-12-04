@@ -263,7 +263,11 @@ async def get_for_user(self, session, user_id: uuid.UUID, job_id: str) -> Job | 
     )
 ```
 
-第二层：PostgreSQL Row Level Security。每个租户事务先执行：
+第二层：PostgreSQL Row Level Security。
+
+> RLS 的核心思想是，你通过 CREATE POLICY 定义一条布尔表达式策略。当用户查询一张已启用 RLS 的表时，PostgreSQL 会自动将该策略的表达式作为一个隐式的 WHERE 条件，附加到用户的原始查询上。例如，若策略为 USING (user_id = current_setting('app.user_id')::int)，那么用户执行 SELECT * FROM orders 时，实际效果等同于: SELECT * FROM orders WHERE user_id = current_setting('app.user_id')::int;
+
+也就是，在每个租户事务前先执行：
 
 ```sql
 select set_config('app.user_id', :uid, true)

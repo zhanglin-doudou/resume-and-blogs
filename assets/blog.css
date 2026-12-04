@@ -216,7 +216,7 @@ img{max-width:100%;height:auto;}
 .prose hr{border:0;border-top:3px solid var(--ink);margin:44px 0;}
 .prose img{border:2px solid var(--ink);}
 .prose table{
-  display:block;width:100%;overflow-x:auto;
+  width:100%;overflow-x:auto;
   border-collapse:collapse;margin:24px 0;font-size:14px;background:var(--paper-2);
 }
 .prose th{
