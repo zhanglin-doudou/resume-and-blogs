@@ -122,7 +122,8 @@ const extractToc = (html) => {
     toc.push({
       level: Number(match[1]),
       id: match[2],
-      text: escapeHtml(match[3].replace(/<[^>]+>/g, '')),
+      // 标题 HTML 已由 markdown-it 转义，去掉内联标签后直接复用，避免二次转义出现 &amp;quot;
+      text: match[3].replace(/<[^>]+>/g, '').trim(),
     });
   }
   return toc;
@@ -286,6 +287,10 @@ function createRenderer(highlighter) {
     return self.renderToken(tokens, idx, options);
   };
 
+  // 表格外包一层容器，移动端可横向滚动，避免撑破页面
+  md.renderer.rules.table_open = () => '<div class="table-wrap"><table>\n';
+  md.renderer.rules.table_close = () => '</table></div>\n';
+
   return md;
 }
 
@@ -327,6 +332,12 @@ ${articleMeta}
 <meta name="twitter:title" content="${escapeHtml(title)}" />
 <meta name="twitter:description" content="${escapeHtml(description)}" />
 <meta name="twitter:image" content="${image}" />
+
+<!-- 微信 / QQ 分享兼容 -->
+<meta itemprop="name" content="${escapeHtml(title)}" />
+<meta itemprop="description" content="${escapeHtml(description)}" />
+<meta itemprop="image" content="${image}" />
+<meta name="thumbnail" content="${image}" />
 
 <link rel="alternate" type="application/rss+xml" title="${escapeHtml(config.blog.title)}" href="${SITE}/feed.xml" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23F2EEE3'/%3E%3Ccircle cx='50' cy='50' r='32' fill='%23E8402A'/%3E%3Crect x='50' y='50' width='32' height='32' fill='%231B3BFF'/%3E%3C/svg%3E" />
@@ -644,6 +655,10 @@ async function build() {
   const contentAssets = path.join(contentDir, 'assets');
   if (fs.existsSync(contentAssets)) {
     copyDir(contentAssets, path.join(outDir, 'blog', 'assets'));
+  }
+  const imageAssets = path.join(root, 'assets', 'images');
+  if (fs.existsSync(imageAssets)) {
+    copyDir(imageAssets, path.join(outDir, 'assets', 'images'));
   }
 
   for (const post of posts) {

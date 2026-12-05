@@ -16,7 +16,7 @@ export default {
     description: '张林的技术博客：前端工程化、AI Native 全栈、后端架构与项目复盘。',
     keywords: ['张林', '技术博客', '前端工程化', 'AI 全栈', '后端架构', 'AI Agent'],
   },
-  defaultOgImage: '/og.png',
+  defaultOgImage: '/assets/images/share_icon.png',
   contentDir: 'blogs',
   outputDir: 'dist',
   homepage: 'index.html',

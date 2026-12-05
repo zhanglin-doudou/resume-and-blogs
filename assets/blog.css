@@ -215,9 +215,13 @@ img{max-width:100%;height:auto;}
 .prose blockquote a{color:var(--ink);}
 .prose hr{border:0;border-top:3px solid var(--ink);margin:44px 0;}
 .prose img{border:2px solid var(--ink);}
+.table-wrap{max-width:100%;display: flex;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;margin:24px 0;}
+@media (min-width: 900px){
+  .table-wrap{max-width:100%;overflow-x:hidden;margin:24px 0;}
+}
 .prose table{
-  width:100%;overflow-x:auto;
-  border-collapse:collapse;margin:24px 0;font-size:14px;background:var(--paper-2);
+  width:max-content;min-width:100%;
+  border-collapse:collapse;margin:0;font-size:14px;background:var(--paper-2);
 }
 .prose th{
   background:var(--yellow);border:2px solid var(--ink);

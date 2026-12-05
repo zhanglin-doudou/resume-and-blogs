@@ -177,6 +177,8 @@ GitHub 卡片置于最前，链接 https://github.com/zhanglin-doudou。
   - `dep_6b0eefc1be95ec5577bb912f`（V7，规划标签样式区分修正，成功）
   - `dep_6b0fa9516eff700cfd882d73`（V8，旗舰项目 points 渲染，成功）
   - `dep_6b1169dce23ab925103aff87`（V9，dist 静态构建部署，含博客，成功）
+  - `dep_6b13bad89e636c85f4d98284`（V10，表格横向滚动 + 微信分享 meta，成功）
+  - `dep_6b13bbef7274959e8591f984`（V11，博客目录双引号二次转义修复，成功）
 - 访问策略：公开（所有人可见）
 - 产物：运行 `npm run build` 生成 `dist/`（首页 + `blog/` + `sitemap.xml` + `robots.txt` + `feed.xml`），再上传 `dist/`
 
