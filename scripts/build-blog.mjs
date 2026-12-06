@@ -9,6 +9,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import MarkdownIt from 'markdown-it';
@@ -240,6 +243,84 @@ function loadPosts() {
   return posts;
 }
 
+/* ---------------- Mermaid：构建期 SVG ---------------- */
+const execFileAsync = promisify(execFile);
+const mermaidCacheRoot = path.join(root, 'node_modules', '.cache', 'blog-mermaid');
+let mermaidRendered = 0;
+let mermaidCacheHits = 0;
+
+/**
+ * 使用 mmdc 官方 Markdown 转换能力，把 Mermaid 代码块替换为本地 SVG 图片。
+ * 缓存以文章、CLI 版本和渲染配置为键；dist 每次重建，缓存只保留中间产物。
+ */
+async function renderMermaidDiagrams(post) {
+  if (!/^\s*(?:```|~~~)mermaid\s*$/m.test(post.body)) return post.body;
+
+  const cliRoot = path.join(root, 'node_modules', '@mermaid-js', 'mermaid-cli');
+  const cliPackage = JSON.parse(fs.readFileSync(path.join(cliRoot, 'package.json'), 'utf8'));
+  const cacheKey = createHash('sha256')
+    .update(JSON.stringify({
+      slug: post.slug,
+      body: post.body,
+      cliVersion: cliPackage.version,
+      config: config.mermaid,
+    }))
+    .digest('hex');
+  const cacheDir = path.join(mermaidCacheRoot, cacheKey);
+  const outputName = `${post.slug}.md`;
+  const outputPath = path.join(cacheDir, outputName);
+  const listSvgs = () => fs.existsSync(cacheDir)
+    ? fs.readdirSync(cacheDir).filter((file) => file.startsWith(`${post.slug}-`) && file.endsWith('.svg'))
+    : [];
+
+  if (!fs.existsSync(outputPath) || listSvgs().length === 0) {
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+    fs.mkdirSync(cacheDir, { recursive: true });
+    const inputPath = path.join(cacheDir, `${post.slug}.source.md`);
+    const configPath = path.join(cacheDir, 'mermaid-config.json');
+    fs.writeFileSync(inputPath, post.body, 'utf8');
+    fs.writeFileSync(configPath, JSON.stringify(config.mermaid, null, 2), 'utf8');
+
+    const executable = path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'mmdc.cmd' : 'mmdc');
+    try {
+      await execFileAsync(executable, [
+        '--input', inputPath,
+        '--output', outputPath,
+        '--artefacts', cacheDir,
+        '--configFile', configPath,
+        '--backgroundColor', 'transparent',
+        '--quiet',
+      ], { cwd: cacheDir, maxBuffer: 4 * 1024 * 1024 });
+    } catch (error) {
+      const detail = String(error.stderr || error.message)
+        .replace(/\x1b\[[0-9;]*m/g, '')
+        .split('\n').slice(0, 12).join('\n');
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+      throw new Error(`${post.file}：Mermaid 渲染失败\n${detail}`);
+    }
+    mermaidRendered += 1;
+  } else {
+    mermaidCacheHits += 1;
+  }
+
+  let transformed = fs.readFileSync(outputPath, 'utf8');
+  const svgFiles = listSvgs();
+  if (svgFiles.length === 0) throw new Error(`${post.file}：Mermaid 未生成 SVG`);
+
+  const diagramsDir = path.join(outDir, 'blog', 'assets', 'diagrams');
+  fs.mkdirSync(diagramsDir, { recursive: true });
+  for (const file of svgFiles) {
+    const source = path.join(cacheDir, file);
+    const svg = fs.readFileSync(source, 'utf8');
+    if (/<script\b|\son[a-z]+\s*=/i.test(svg)) {
+      throw new Error(`${post.file}：Mermaid SVG 包含可执行内容 ${file}`);
+    }
+    fs.copyFileSync(source, path.join(diagramsDir, file));
+    transformed = transformed.split(`./${file}`).join(`assets/diagrams/${file}`);
+  }
+  return transformed;
+}
+
 /* ---------------- Markdown ---------------- */
 function createRenderer(highlighter) {
   const loaded = new Set(highlighter.getLoadedLanguages());
@@ -278,11 +359,19 @@ function createRenderer(highlighter) {
 
   md.renderer.rules.image = (tokens, idx, options, env, self) => {
     const src = tokens[idx].attrGet('src') || '';
+    tokens[idx].attrSet('alt', self.renderInlineAsText(tokens[idx].children, options, env));
     const rewritten = resolveRepoUrl(src, env.post);
     if (rewritten) {
       tokens[idx].attrSet('src', rewritten);
     } else if (src.startsWith('../')) {
       warnings.push(`${env.post?.file || 'unknown'}：图片路径 ${src} 会解析到 /blog/ 之外，建议改为 assets/...`);
+    }
+    if (src.startsWith('assets/diagrams/')) {
+      tokens[idx].attrSet('class', 'mermaid-diagram');
+      tokens[idx].attrSet('loading', 'lazy');
+      tokens[idx].attrSet('decoding', 'async');
+      const image = self.renderToken(tokens, idx, options);
+      return `<a class="mermaid-diagram-link" href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer" title="查看原始 SVG">${image}</a>`;
     }
     return self.renderToken(tokens, idx, options);
   };
@@ -636,6 +725,8 @@ ${post.tags.map((tag) => `      <category>${escapeXml(tag)}</category>`).join('\
 /* ---------------- 构建 ---------------- */
 async function build() {
   warnings.length = 0;
+  mermaidRendered = 0;
+  mermaidCacheHits = 0;
   const highlighter = await createHighlighter({ themes: ['github-dark'], langs: LANGS });
   const md = createRenderer(highlighter);
 
@@ -662,7 +753,8 @@ async function build() {
   }
 
   for (const post of posts) {
-    const html = md.render(post.body, { post });
+    const body = await renderMermaidDiagrams(post);
+    const html = md.render(body, { post });
     fs.writeFileSync(
       path.join(outDir, 'blog', `${post.slug}.html`),
       renderArticlePage(post, html),
@@ -678,6 +770,9 @@ async function build() {
   highlighter.dispose();
 
   console.log(`构建完成：${posts.length} 篇文章 → ${path.relative(root, outDir)}/`);
+  if (mermaidRendered || mermaidCacheHits) {
+    console.log(`Mermaid：新渲染 ${mermaidRendered} 篇，缓存命中 ${mermaidCacheHits} 篇`);
+  }
   for (const warning of warnings) console.warn(`警告：${warning}`);
 }
 

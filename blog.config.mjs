@@ -19,6 +19,28 @@ export default {
   defaultOgImage: '/assets/images/share_icon.png',
   contentDir: 'blogs',
   outputDir: 'dist',
+  mermaid: {
+    securityLevel: 'strict',
+    startOnLoad: false,
+    theme: 'base',
+    themeVariables: {
+      fontFamily: '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif',
+      fontSize: '16px',
+      primaryColor: '#F2EEE3',
+      primaryTextColor: '#12110F',
+      primaryBorderColor: '#12110F',
+      lineColor: '#12110F',
+      secondaryColor: '#DCE4FF',
+      tertiaryColor: '#FFF3D6',
+      clusterBkg: '#F2EEE3',
+      clusterBorder: '#12110F',
+      edgeLabelBackground: '#F2EEE3',
+    },
+    flowchart: {
+      htmlLabels: false,
+      useMaxWidth: true,
+    },
+  },
   homepage: 'index.html',
   copyFiles: ['index.html', 'og.png'],
 };

@@ -215,6 +215,21 @@ img{max-width:100%;height:auto;}
 .prose blockquote a{color:var(--ink);}
 .prose hr{border:0;border-top:3px solid var(--ink);margin:44px 0;}
 .prose img{border:2px solid var(--ink);}
+.prose .mermaid-diagram-link{
+  display:block;margin:28px 0;padding:18px;
+  border:3px solid var(--ink);background:var(--paper-2);box-shadow:var(--shadow-sm);
+  color:var(--ink);text-decoration:none;transition:transform .15s ease,box-shadow .15s ease;
+}
+.prose .mermaid-diagram-link:hover{
+  transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink);background:var(--paper-2);
+}
+.prose .mermaid-diagram-link::after{
+  content:'查看原始 SVG ↗';display:block;margin-top:12px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-align:right;
+}
+.prose img.mermaid-diagram{
+  display:block;max-width:100%;height:auto;margin:0 auto;border:0;
+}
 .table-wrap{max-width:100%;display: flex;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;margin:24px 0;}
 @media (min-width: 900px){
   .table-wrap{max-width:100%;overflow-x:hidden;margin:24px 0;}
