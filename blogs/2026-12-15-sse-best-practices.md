@@ -10,6 +10,7 @@ cover: /blog/assets/images/sse-best-practices-cover.png
 ![SSE 最佳实践封面](assets/images/sse-best-practices-cover.png)
 
 > 长任务下，尤其是 Agent 执行长任务场景越来越多，SSE 和轮询该如何取舍、SSE 最佳实践是什么样的。这篇文章对比和收集 Python、Node、Java 的 SSE 最佳实践，以伪代码形式掌握其中关键点，并补一张 LLM Token 流式 SSE 的端到端时序图。
+> 首发 [腾讯云社区]https://cloud.tencent.cn/developer/article/2811695
 
 ## SSE 与轮询对比
 
